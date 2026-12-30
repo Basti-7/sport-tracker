@@ -94,3 +94,14 @@ test('years before the log come from the history, without an activity count',()=
   assert.deepEqual(L.compareYears(a,H,2028,['Basti']).map(s=>s.year),[2028,2026,2025,2024]);
   assert.equal(L.compareYears(a,H,2025,['Maggie'])[0].best,330);
 });
+test('every sport is counted under its own name and accepted by the script',()=>{
+  const {loadScript}=require('./fake-apps-script.js'),s=loadScript();
+  for(const {name} of L.SPORTS){
+    const a={datum:'2027-01-05',wer:'Basti',sportart:name,km:2,pace:'',bestePace:'',beschreibung:''};
+    assert.equal(L.sportOf(a),name);assert.equal(L.totals([a],['Basti'])[name+'_n'],1);
+    assert.deepEqual(s.post({action:'addActivity',requestId:name,...a}),{success:true},name);
+    assert.deepEqual(s.post({action:'setGoals',jahr:2027,ziele:[{wer:'Basti',kategorie:name+'_n',ziel:5}]}),{success:true},name);
+  }
+  assert.ok(['Yoga','Kitesurfen','Wandern','TennisPickleball'].every(n=>L.SPORTS.some(x=>x.name===n)));
+  assert.equal(new Set(L.SPORTS.map(x=>x.icon)).size,L.SPORTS.length);
+});

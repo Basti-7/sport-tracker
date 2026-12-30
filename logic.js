@@ -6,15 +6,20 @@
   // The original goals sheet has no year column. Its rows always mean 2026.
   var LEGACY_GOALS_YEAR=2026;
   // Order is the stacking order in the chart; neighbouring colours were checked for colour-blind contrast.
+  // name is stored in the sheet and may only hold letters; label is shown where it differs.
   var SPORTS=[
     {name:'Laufen',icon:'🏃',km:true,color:'#257de0'},
     {name:'Rudern',icon:'🚣',km:true,color:'#f47230'},
     {name:'Schwimmen',icon:'🏊',km:true,color:'#00b894'},
     {name:'Padel',icon:'🎾',km:false,color:'#f2a600'},
-    {name:'Pilates',icon:'🧘',km:false,color:'#ee7fac'},
+    {name:'Pilates',icon:'🤸',km:false,color:'#ee7fac'},
     {name:'Fitness',icon:'🏋️',km:false,color:'#008a17'},
     {name:'Radfahren',icon:'🚴',km:true,color:'#6a4ce2'},
     {name:'Skifahren',icon:'⛷️',km:false,color:'#ec4647'},
+    {name:'Kitesurfen',icon:'🪁',km:false,color:'#0f9bb5'},
+    {name:'Wandern',icon:'🥾',km:true,color:'#9c5a1e'},
+    {name:'Yoga',icon:'🧘',km:false,color:'#b04fc4'},
+    {name:'TennisPickleball',label:'Tennis & Pickleball',icon:'🏓',km:false,color:'#7a9a00'},
     {name:'Other',icon:'⚡',km:false,color:'#9aa3b2'}
   ];
 
@@ -31,6 +36,7 @@
     return Math.floor((toMs(thursday)-toMs(thursday.slice(0,4)+'-01-01'))/DAY_MS/7)+1;
   }
 
+  function labelOf(sport){return sport.label||sport.name}
   function sportOf(activity){
     return SPORTS.some(function(s){return s.name===activity.sportart})?activity.sportart:'Other';
   }
@@ -175,7 +181,7 @@
 
   var api={
     SPORTS:SPORTS,LEGACY_GOALS_YEAR:LEGACY_GOALS_YEAR,addDays:addDays,localIso:localIso,yearOf:yearOf,
-    isoWeek:isoWeek,mondayOf:mondayOf,sportOf:sportOf,availableYears:availableYears,goalsForYear:goalsForYear,
+    isoWeek:isoWeek,mondayOf:mondayOf,sportOf:sportOf,labelOf:labelOf,availableYears:availableYears,goalsForYear:goalsForYear,
     totals:totals,activeGoal:activeGoal,goalChanges:goalChanges,sharedGoal:sharedGoal,compareYears:compareYears,goalPace:goalPace,chartBuckets:chartBuckets,isPace:isPace,paceToSec:paceToSec,secToPace:secToPace
   };
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Logic=api;
