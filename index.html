@@ -2,531 +2,147 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
+<!-- Only our own files and the pinned chart library may run, and data may only go to the Google script. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/Chart.js/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sport Tracker 2026</title>
+<title>Sport Tracker</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Outfit:wght@300;600;800&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<style>
-:root{--bg:#0f1117;--card:#181b24;--card-hover:#1e2230;--border:#2a2e3b;--text:#e8eaf0;--text-muted:#8b90a0;--accent-basti:#4f8cff;--accent-basti-glow:#4f8cff33;--accent-maggie:#ff6b9d;--accent-maggie-glow:#ff6b9d33;--accent-shared:#a78bfa;--accent-shared-glow:#a78bfa33;--success:#34d399;--warning:#fbbf24;--danger:#f87171;--radius:16px;--radius-sm:10px;--c-laufen:#4f8cff;--c-fitness:#34d399;--c-padel:#fbbf24;--c-rudern:#f97316;--c-schwimmen:#06b6d4;--c-other:#a78bfa}
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh}
-.noise{position:fixed;top:0;left:0;width:100%;height:100%;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:0}
-.container{max-width:1100px;margin:0 auto;padding:32px 20px;position:relative;z-index:1}
-header{text-align:center;margin-bottom:32px;animation:fadeUp .6s ease-out}
-header h1{font-family:'Outfit',sans-serif;font-weight:800;font-size:2.6rem;background:linear-gradient(135deg,var(--accent-basti),var(--accent-maggie));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-1px}
-header p{color:var(--text-muted);margin-top:6px;font-size:.95rem}
-/* Sync Bar */
-.sync-bar{text-align:center;margin-bottom:18px;animation:fadeUp .6s ease-out .03s both}
-.sync-status{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);padding:6px 16px;border-radius:20px;font-size:.78rem;color:var(--text-muted)}
-.sync-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
-.sync-dot.ok{background:var(--success)}.sync-dot.loading{background:var(--warning);animation:pulse 1s infinite}.sync-dot.error{background:var(--danger)}
-.sync-btn{background:none;border:none;color:var(--accent-shared);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:.78rem;margin-left:8px;text-decoration:underline}
-/* Filter */
-.filter-bar{display:flex;gap:8px;justify-content:center;margin-bottom:28px;animation:fadeUp .6s ease-out .05s both}
-.filter-btn{background:var(--card);border:1px solid var(--border);color:var(--text-muted);padding:8px 22px;border-radius:24px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:500;transition:all .2s}
-.filter-btn:hover{border-color:var(--text-muted)}
-.filter-btn.active-alle{background:var(--accent-shared);color:#fff;border-color:var(--accent-shared)}
-.filter-btn.active-basti{background:var(--accent-basti);color:#fff;border-color:var(--accent-basti)}
-.filter-btn.active-maggie{background:var(--accent-maggie);color:#fff;border-color:var(--accent-maggie)}
-/* KPI */
-.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px;animation:fadeUp .6s ease-out .1s both}
-.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;text-align:center;position:relative;overflow:hidden}
-.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
-.kpi-card.c-basti::before{background:var(--accent-basti)}.kpi-card.c-maggie::before{background:var(--accent-maggie)}.kpi-card.c-shared::before{background:var(--accent-shared)}
-.kpi-label{font-size:.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
-.kpi-value{font-family:'Outfit',sans-serif;font-weight:800;font-size:2rem;line-height:1}
-.kpi-sub{font-size:.76rem;color:var(--text-muted);margin-top:6px}
-.kpi-bar-bg{width:100%;height:6px;background:var(--bg);border-radius:99px;overflow:hidden;margin-top:10px}
-.kpi-bar-fill{height:100%;border-radius:99px;transition:width 1.2s cubic-bezier(.22,1,.36,1)}
-.kpi-bar-fill.basti-f{background:linear-gradient(90deg,var(--accent-basti),#6aa3ff)}.kpi-bar-fill.maggie-f{background:linear-gradient(90deg,var(--accent-maggie),#ff8fb8)}.kpi-bar-fill.shared-f{background:linear-gradient(90deg,var(--accent-shared),#c4b5fd)}
-/* Sections */
-.section-title{font-family:'Outfit',sans-serif;font-weight:600;font-size:1.1rem;margin-bottom:14px}
-.progress-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:28px;animation:fadeUp .6s ease-out .2s both}
-.progress-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px}
-.progress-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-.progress-name{font-weight:700}.progress-pct{font-family:'Outfit',sans-serif;font-weight:800;font-size:1.3rem}
-.progress-bar-bg{width:100%;height:10px;background:var(--bg);border-radius:99px;overflow:hidden;margin-bottom:10px}
-.progress-bar-fill{height:100%;border-radius:99px;transition:width 1s cubic-bezier(.22,1,.36,1)}
-.basti-fill{background:linear-gradient(90deg,var(--accent-basti),#6aa3ff);box-shadow:0 0 12px var(--accent-basti-glow)}
-.maggie-fill{background:linear-gradient(90deg,var(--accent-maggie),#ff8fb8);box-shadow:0 0 12px var(--accent-maggie-glow)}
-.progress-detail{display:flex;justify-content:space-between;font-size:.78rem;color:var(--text-muted)}
-/* Activities */
-.activity-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:28px;animation:fadeUp .6s ease-out .3s both}
-.activity-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;text-align:center;transition:transform .2s,border-color .2s}
-.activity-card:hover{transform:translateY(-2px);border-color:var(--accent-shared)}
-.activity-icon{font-size:1.5rem;margin-bottom:6px}.activity-name{font-size:.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
-.activity-stat{font-family:'Outfit',sans-serif;font-weight:800;font-size:1.5rem;line-height:1}
-.activity-secondary{font-size:.82rem;color:var(--text-muted);margin-top:4px}.activity-goal{font-size:.72rem;color:var(--text-muted);margin-top:4px}.activity-sub-label{font-size:.68rem;color:var(--text-muted)}
-.act-progress-bar{width:100%;height:4px;background:var(--bg);border-radius:99px;margin-top:8px;overflow:hidden}
-.act-progress-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent-shared),var(--accent-basti));transition:width 1s ease}
-/* Chart */
-.chart-section{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:28px;animation:fadeUp .6s ease-out .35s both}
-.chart-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px}
-.chart-toggles{display:flex;gap:6px}
-.chart-toggle{background:var(--bg);border:1px solid var(--border);color:var(--text-muted);padding:5px 14px;border-radius:16px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:.78rem;transition:all .2s}
-.chart-toggle.active{background:var(--accent-shared);color:#fff;border-color:var(--accent-shared)}
-.chart-canvas-wrap{position:relative;height:280px}
-/* Log */
-.act-log{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:28px;animation:fadeUp .6s ease-out .4s both}
-.act-log-header{padding:16px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-.log-filter-pills{display:flex;gap:5px;flex-wrap:wrap}
-.log-pill{background:var(--bg);border:1px solid var(--border);color:var(--text-muted);padding:4px 12px;border-radius:14px;cursor:pointer;font-size:.73rem;transition:all .2s}
-.log-pill.active{color:#fff;border-color:transparent}
-.log-pill[data-s="alle"].active{background:var(--accent-shared)}.log-pill[data-s="Laufen"].active{background:var(--c-laufen)}.log-pill[data-s="Fitness"].active{background:var(--c-fitness)}.log-pill[data-s="Padel"].active{background:var(--c-padel)}.log-pill[data-s="Rudern"].active{background:var(--c-rudern)}.log-pill[data-s="Schwimmen"].active{background:var(--c-schwimmen)}.log-pill[data-s="Other"].active{background:var(--c-other)}
-.act-log table{width:100%;border-collapse:collapse}
-.act-log th{text-align:left;padding:10px 16px;font-size:.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid var(--border);background:var(--bg)}
-.act-log td{padding:11px 16px;font-size:.85rem;border-bottom:1px solid #1a1d28}
-.act-log tbody tr{cursor:pointer;transition:background .15s}
-.act-log tbody tr:hover td{background:var(--card-hover)}
-.edit-hint{opacity:0;font-size:.72rem;color:var(--accent-shared);margin-left:6px;transition:opacity .15s}
-.act-log tbody tr:hover .edit-hint{opacity:1}
-.runner-tag{display:inline-block;padding:2px 10px;border-radius:12px;font-size:.73rem;font-weight:600}
-.runner-tag.Basti{background:var(--accent-basti-glow);color:var(--accent-basti)}.runner-tag.Maggie{background:var(--accent-maggie-glow);color:var(--accent-maggie)}
-.sport-tag{display:inline-block;padding:2px 10px;border-radius:12px;font-size:.73rem;font-weight:600}
-.sport-tag.Laufen{background:#4f8cff22;color:var(--c-laufen)}.sport-tag.Fitness{background:#34d39922;color:var(--c-fitness)}.sport-tag.Padel{background:#fbbf2422;color:var(--c-padel)}.sport-tag.Rudern{background:#f9731622;color:var(--c-rudern)}.sport-tag.Schwimmen{background:#06b6d422;color:var(--c-schwimmen)}.sport-tag.Other{background:#a78bfa22;color:var(--c-other)}
-/* Input & Goals */
-.input-section,.goals-section{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:28px}
-.input-section{animation:fadeUp .6s ease-out .5s both}.goals-section{animation:fadeUp .6s ease-out .6s both}
-.input-section h3,.goals-section h3{font-family:'Outfit',sans-serif;font-weight:600;margin-bottom:16px;font-size:1.05rem}
-.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
-.form-group{margin-bottom:0}
-.form-group label{display:block;font-size:.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
-.form-group input,.form-group select{width:100%;padding:9px 12px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'DM Sans',sans-serif;font-size:.88rem;transition:border-color .2s}
-.form-group input:focus,.form-group select:focus{outline:none;border-color:var(--accent-shared)}
-.btn-primary{padding:10px 22px;background:linear-gradient(135deg,var(--accent-basti),var(--accent-maggie));border:none;border-radius:var(--radius-sm);color:#fff;font-family:'DM Sans',sans-serif;font-weight:700;font-size:.88rem;cursor:pointer;transition:opacity .2s,transform .1s}
-.btn-primary:hover{opacity:.9}.btn-primary:active{transform:scale(.97)}
-.btn-primary:disabled{opacity:.5;cursor:not-allowed}
-.btn-danger{padding:10px 22px;background:var(--danger);border:none;border-radius:var(--radius-sm);color:#fff;font-family:'DM Sans',sans-serif;font-weight:700;font-size:.88rem;cursor:pointer;transition:opacity .2s}
-.btn-danger:hover{opacity:.85}
-.btn-secondary{padding:10px 22px;background:var(--border);border:none;border-radius:var(--radius-sm);color:var(--text);font-family:'DM Sans',sans-serif;font-weight:500;font-size:.88rem;cursor:pointer;transition:opacity .2s}
-.btn-secondary:hover{opacity:.85}
-.goals-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-.goals-person h4{font-weight:600;margin-bottom:12px;font-size:.95rem}
-.goals-person h4.c-Basti{color:var(--accent-basti)}.goals-person h4.c-Maggie{color:var(--accent-maggie)}
-.goal-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.goal-row label{font-size:.8rem;color:var(--text-muted);min-width:120px}
-.goal-row input{width:75px;padding:6px 10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.85rem;text-align:right}
-.goal-row input:focus{outline:none;border-color:var(--accent-shared)}
-.goal-row .unit{font-size:.75rem;color:var(--text-muted);min-width:25px}
-.goal-divider{border:none;border-top:1px solid var(--border);margin:12px 0}
-.goals-actions{margin-top:18px;display:flex;gap:10px;justify-content:flex-end;grid-column:1/-1}
-/* Modal */
-.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);z-index:200;display:none;align-items:center;justify-content:center}
-.modal-overlay.open{display:flex}
-.modal{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:28px;width:480px;max-width:92vw;max-height:90vh;overflow-y:auto;animation:fadeUp .25s ease-out}
-.modal h3{font-family:'Outfit',sans-serif;font-weight:600;font-size:1.1rem;margin-bottom:20px}
-.modal .mf{margin-bottom:14px}
-.modal .mf label{display:block;font-size:.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
-.modal .mf input,.modal .mf select{width:100%;padding:9px 12px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'DM Sans',sans-serif;font-size:.88rem}
-.modal .mf input:focus,.modal .mf select:focus{outline:none;border-color:var(--accent-shared)}
-.modal-actions{display:flex;gap:10px;justify-content:space-between;margin-top:22px}
-.modal-actions-right{display:flex;gap:10px}
-/* Toast */
-.toast{position:fixed;bottom:30px;right:30px;padding:14px 24px;border-radius:var(--radius-sm);font-weight:600;font-size:.88rem;transform:translateY(100px);opacity:0;transition:all .3s ease;z-index:300}
-.toast.show{transform:translateY(0);opacity:1}
-.toast.success{background:var(--success);color:#0f1117}.toast.info{background:var(--accent-shared);color:#fff}.toast.warn{background:var(--danger);color:#fff}
-@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
-.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;margin-right:6px;vertical-align:middle}
-@keyframes spin{to{transform:rotate(360deg)}}
-@media(max-width:700px){.kpi-row{grid-template-columns:repeat(2,1fr)}.progress-grid,.goals-grid{grid-template-columns:1fr}header h1{font-size:1.8rem}}
-</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" integrity="sha512-CQBWl4fJHWbryGE+Pc7UAxWMUMNMWzWxF4SQo9CgkJIN1kx6djDQZjh3Y8SZ1d+6I+1zze6Z7kHXO7q3UyZAWw==" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="noise"></div>
+<main class="login" id="login" hidden>
+  <form class="card" id="login-form">
+    <h1>Sport Tracker</h1>
+    <label for="login-code">Euer Passcode</label>
+    <input type="password" id="login-code" autocomplete="current-password" autocapitalize="off" spellcheck="false" required/>
+    <p class="login-error" id="login-error" role="alert"></p>
+    <button type="submit" class="btn-primary" id="btn-login">Anmelden</button>
+    <p class="empty">Einmal pro Gerät nötig.</p>
+  </form>
+</main>
+<div id="app">
 <div class="container">
-<header><h1>🏃 Sport Tracker 2026</h1><p>Basti & Maggie — Jahresziele im Blick</p></header>
+<header>
+  <div><h1>Sport Tracker <span id="title-year"></span></h1><p>Basti &amp; Maggie — Jahresziele im Blick</p></div>
+  <span class="sync-status"><span class="sync-dot loading" id="sync-dot"></span><span id="sync-text">Lade Daten...</span><button type="button" class="sync-btn" id="sync-btn">Aktualisieren</button><button type="button" class="sync-btn" id="btn-logout">Abmelden</button></span>
+</header>
 
-<div class="sync-bar"><span class="sync-status">
-  <span class="sync-dot loading" id="sync-dot"></span>
-  <span id="sync-text">Lade Daten...</span>
-  <button class="sync-btn" onclick="loadData()">↻ Aktualisieren</button>
-</span></div>
-
-<div class="filter-bar">
-  <button class="filter-btn active-alle" onclick="setFilter('alle')" id="fbtn-alle">Gemeinsam</button>
-  <button class="filter-btn" onclick="setFilter('Basti')" id="fbtn-Basti">Basti</button>
-  <button class="filter-btn" onclick="setFilter('Maggie')" id="fbtn-Maggie">Maggie</button>
+<div class="toolbar">
+  <div class="segment" id="year-bar" role="group" aria-label="Jahr"></div>
+  <div class="segment" id="filter-bar" role="group" aria-label="Person"></div>
 </div>
 <div class="kpi-row" id="kpi-row"></div>
-<div class="section-title">🎯 Lauf-Fortschritt</div>
-<div class="progress-grid" id="progress-grid"></div>
-<div class="section-title">💪 Aktivitäten 2026</div>
-<div class="activity-grid" id="activity-grid"></div>
-<div class="chart-section">
-  <div class="chart-header"><span class="section-title" style="margin:0">📊 Aktivitäten über Zeit</span>
-    <div class="chart-toggles">
-      <button class="chart-toggle" onclick="setChartMode('daily')" id="ct-daily">Täglich</button>
-      <button class="chart-toggle active" onclick="setChartMode('weekly')" id="ct-weekly">Wöchentlich</button>
-      <button class="chart-toggle" onclick="setChartMode('monthly')" id="ct-monthly">Monatlich</button>
-      <button class="chart-toggle" onclick="setChartMode('yearly')" id="ct-yearly">Jährlich</button>
+
+<section>
+  <div class="section-head"><h2>Auf Zielkurs?</h2><span class="section-hint" id="pace-hint"></span></div>
+  <div class="two" id="progress-grid"></div>
+</section>
+
+<section>
+  <div class="section-head"><h2>Sportarten</h2></div>
+  <div class="activity-grid" id="activity-grid"></div>
+</section>
+
+<section id="tri-section">
+  <div class="section-head"><h2>Triathlon</h2><button type="button" class="btn-primary" id="btn-tri">+ Triathlon eintragen</button></div>
+  <p class="card empty" id="tri-empty" hidden></p>
+  <div class="two" id="tri-list"></div>
+  <button type="button" class="log-more" id="tri-more" hidden></button>
+</section>
+
+<section>
+  <div class="section-head"><h2>Aktivitäten über Zeit</h2><div class="segment" id="chart-toggles" role="group" aria-label="Zeitraum"></div></div>
+  <div class="card">
+    <div class="chart-wrap" id="chart-wrap"><canvas id="actChart" role="img" aria-label="Anzahl Aktivitäten je Zeitraum und Sportart; alle Einträge stehen im Log am Seitenende"></canvas></div>
+    <p class="empty" id="chart-empty" hidden>Noch keine Aktivitäten in diesem Zeitraum.</p>
+  </div>
+</section>
+
+<section id="goals-section">
+  <div class="section-head"><h2>Jahresziele <span id="goals-year"></span></h2><span class="section-hint">Ein Ziel pro Sportart. Leer lassen heißt: kein Ziel.</span></div>
+  <div class="card">
+    <div class="two" id="goals-grid"></div>
+    <div class="goals-actions">
+      <button type="button" class="btn-secondary" id="btn-copy-goals" hidden></button>
+      <button type="button" class="btn-primary" id="btn-goals">Ziele speichern</button>
     </div>
   </div>
-  <div class="chart-canvas-wrap"><canvas id="actChart"></canvas></div>
-</div>
-<div class="act-log">
-  <div class="act-log-header"><span class="section-title" style="margin:0">🗓 Aktivitäten-Log</span>
-    <div class="log-filter-pills">
-      <button class="log-pill active" data-s="alle" onclick="setLogFilter('alle')">Alle</button>
-      <button class="log-pill" data-s="Laufen" onclick="setLogFilter('Laufen')">Laufen</button>
-      <button class="log-pill" data-s="Fitness" onclick="setLogFilter('Fitness')">Fitness</button>
-      <button class="log-pill" data-s="Padel" onclick="setLogFilter('Padel')">Padel</button>
-      <button class="log-pill" data-s="Rudern" onclick="setLogFilter('Rudern')">Rudern</button>
-      <button class="log-pill" data-s="Schwimmen" onclick="setLogFilter('Schwimmen')">Schwimmen</button>
-      <button class="log-pill" data-s="Other" onclick="setLogFilter('Other')">Other</button>
-    </div>
+</section>
+
+<section>
+  <div class="section-head"><h2>Aktivitäten-Log</h2><div class="pills" id="log-pills" role="group" aria-label="Sportart"></div></div>
+  <div class="card log">
+    <table><thead><tr><th>Datum</th><th>Wer</th><th>Sportart</th><th>Details</th></tr></thead><tbody id="log-body"></tbody></table>
+    <button type="button" class="log-more" id="log-more" hidden></button>
   </div>
-  <table><thead><tr><th>Datum</th><th>Wer</th><th>Sportart</th><th>Details</th><th>Notiz</th></tr></thead><tbody id="log-body"></tbody></table>
+</section>
 </div>
 
-<div class="input-section">
-  <h3>➕ Neue Aktivität eintragen</h3>
-  <div class="form-grid">
-    <div class="form-group"><label>Wer</label><select id="in-who"><option>Basti</option><option>Maggie</option></select></div>
-    <div class="form-group"><label>Sportart</label><select id="in-sport" onchange="toggleAdd()"><option>Laufen</option><option>Rudern</option><option>Schwimmen</option><option>Fitness</option><option>Padel</option><option>Other</option></select></div>
-    <div class="form-group"><label>Datum</label><input type="date" id="in-date"/></div>
-    <div class="form-group" id="in-km-g"><label>Distanz (km)</label><input type="number" id="in-km" step="0.01" placeholder="z.B. 5.2"/></div>
-    <div class="form-group" id="in-pace-g"><label>Ø Pace (min/km)</label><input type="text" id="in-pace" placeholder="z.B. 5:12"/></div>
-    <div class="form-group" id="in-best-g"><label>Beste Pace</label><input type="text" id="in-best" placeholder="z.B. 4:55"/></div>
-    <div class="form-group" id="in-desc-g" style="display:none"><label>Beschreibung</label><input type="text" id="in-desc" placeholder="z.B. Yoga, Ski"/></div>
-    <button class="btn-primary" id="btn-add" onclick="addEntry()">Eintragen ✓</button>
-  </div>
+<button type="button" class="fab" id="fab" aria-label="Neue Aktivität eintragen">+</button>
 </div>
 
-<div class="goals-section">
-  <h3>⚙️ Jahresziele anpassen</h3>
-  <div class="goals-grid" id="goals-grid"></div>
-  <div class="goals-actions"><button class="btn-primary" id="btn-goals" onclick="saveAllGoals()">Ziele speichern ✓</button></div>
-</div>
-</div>
-
-<!-- Edit Modal -->
 <div class="modal-overlay" id="modal-overlay">
-  <div class="modal">
-    <h3 id="modal-title">✏️ Aktivität bearbeiten</h3>
-    <div class="mf"><label>Wer</label><select id="ed-who"><option>Basti</option><option>Maggie</option></select></div>
-    <div class="mf"><label>Sportart</label><select id="ed-sport" onchange="toggleEdit()"><option>Laufen</option><option>Rudern</option><option>Schwimmen</option><option>Fitness</option><option>Padel</option><option>Other</option></select></div>
-    <div class="mf"><label>Datum</label><input type="date" id="ed-date"/></div>
-    <div class="mf" id="ed-km-g"><label>Distanz (km)</label><input type="number" id="ed-km" step="0.01"/></div>
-    <div class="mf" id="ed-pace-g"><label>Ø Pace (min/km)</label><input type="text" id="ed-pace"/></div>
-    <div class="mf" id="ed-best-g"><label>Beste Pace</label><input type="text" id="ed-best"/></div>
-    <div class="mf" id="ed-desc-g"><label>Beschreibung</label><input type="text" id="ed-desc"/></div>
+  <form class="modal" id="entry-form" role="dialog" aria-modal="true" aria-labelledby="modal-title" novalidate>
+    <h2 id="modal-title"></h2>
+    <div class="mf"><div class="chips" id="f-who" role="group" aria-label="Wer"></div></div>
+    <div class="mf"><div class="chips" id="f-sport" role="group" aria-label="Sportart"></div></div>
+    <div class="mf date-row"><div class="chips" id="f-day" role="group" aria-label="Tag"></div><input type="date" id="f-date" aria-label="Datum"/></div>
+    <div class="pace-fields">
+      <div class="mf" id="f-km-g"><label for="f-km">Distanz (km)</label><input type="number" id="f-km" min="0" step="any" inputmode="decimal" placeholder="5,2"/></div>
+      <div class="mf" id="f-pace-g"><label for="f-pace">Ø Pace</label><input type="text" id="f-pace" placeholder="5:12"/></div>
+      <div class="mf" id="f-best-g"><label for="f-best">Beste Pace</label><input type="text" id="f-best" placeholder="4:55"/></div>
+    </div>
+    <div class="mf"><label for="f-note">Notiz (optional)</label><input type="text" id="f-note" placeholder="z.B. Yoga, 40 Min"/></div>
     <div class="modal-actions">
-      <button class="btn-danger" id="btn-delete">Löschen</button>
+      <button type="button" class="btn-danger" id="btn-delete">Löschen</button>
       <div class="modal-actions-right">
-        <button class="btn-secondary" id="btn-cancel">Abbrechen</button>
-        <button class="btn-primary" id="btn-save">Speichern ✓</button>
+        <button type="button" class="btn-secondary" id="btn-cancel">Abbrechen</button>
+        <button type="submit" class="btn-primary" id="btn-save">Speichern ✓</button>
       </div>
     </div>
-  </div>
+  </form>
 </div>
-<div class="toast" id="toast"></div>
-
-<script>
-var API='https://script.google.com/macros/s/AKfycbyPQshYQ1iW1yM6RX-QKc_LP5V0zskOUTFgss3kLMk2FvYFUqk8Tk5dxOQmqeqx77xC/exec';
-var activeFilter='alle',logFilter='alle',chartMode='weekly',myChart=null,editItem=null;
-var activities=[],goals=[];
-var SPORTS=['Laufen','Rudern','Schwimmen','Fitness','Padel','Other'];
-var SC={Laufen:'#4f8cff',Fitness:'#34d399',Padel:'#fbbf24',Rudern:'#f97316',Schwimmen:'#06b6d4',Other:'#a78bfa'};
-
-// ========== API ==========
-function apiGet(){return fetch(API+'?action=getAll').then(function(r){return r.json()})}
-function apiPost(data){return fetch(API,{method:'POST',body:JSON.stringify(data),headers:{'Content-Type':'text/plain'}}).then(function(r){return r.json()})}
-
-function syncStatus(state,msg){
-  document.getElementById('sync-dot').className='sync-dot '+state;
-  document.getElementById('sync-text').textContent=msg;
-}
-
-function loadData(){
-  syncStatus('loading','Lade Daten...');
-  apiGet().then(function(d){
-    activities=d.activities||[];
-    goals=d.goals||[];
-    syncStatus('ok','Live \u00b7 '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' \u00b7 '+activities.length+' Aktivit\u00e4ten');
-    render();
-  }).catch(function(e){
-    syncStatus('error','Fehler: '+e.message);
-    showToast('Laden fehlgeschlagen','warn');
-  });
-}
-
-// ========== HELPERS ==========
-function goalVal(wer,kat){
-  for(var i=0;i<goals.length;i++){if(goals[i].wer===wer&&goals[i].kategorie===kat)return Number(goals[i].ziel)||0}
-  return 0;
-}
-function paceToSec(p){if(!p)return Infinity;var x=p.split(':');return parseInt(x[0])*60+parseInt(x[1])}
-function secToPace(s){if(!isFinite(s))return'\u2014';var m=Math.floor(s/60);return m+':'+String(Math.round(s%60)).padStart(2,'0')}
-function ps(){return activeFilter==='alle'?['Basti','Maggie']:[activeFilter]}
-function colV(w){return w==='Basti'?'var(--accent-basti)':w==='Maggie'?'var(--accent-maggie)':'var(--accent-shared)'}
-function barCls(){return activeFilter==='Basti'?'basti-f':activeFilter==='Maggie'?'maggie-f':'shared-f'}
-function hk(sp){return sp==='Laufen'||sp==='Rudern'||sp==='Schwimmen'}
-
-function computeStand(people){
-  var st={};SPORTS.forEach(function(s){st[s+'_km']=0;st[s+'_n']=0});
-  activities.forEach(function(a){if(people.indexOf(a.wer)<0)return;var sp=a.sportart;st[sp+'_n']++;st[sp+'_km']+=(Number(a.km)||0)});
-  return st;
-}
-
-function setFilter(f){activeFilter=f;document.querySelectorAll('.filter-btn').forEach(function(b){b.className='filter-btn'});document.getElementById('fbtn-'+f).classList.add('active-'+f);render()}
-function setLogFilter(f){logFilter=f;document.querySelectorAll('.log-pill').forEach(function(b){b.classList.remove('active')});document.querySelector('.log-pill[data-s="'+f+'"]').classList.add('active');renderLog()}
-function setChartMode(m){chartMode=m;document.querySelectorAll('.chart-toggle').forEach(function(b){b.classList.remove('active')});document.getElementById('ct-'+m).classList.add('active');renderChart()}
-
-// ========== RENDER ==========
-function render(){
-  var people=ps(),st=computeStand(people),weeksElapsed=Math.max(1,(new Date()-new Date(2026,0,1))/(7*24*60*60*1000));
-  var c=activeFilter==='alle'?'c-shared':'c-'+activeFilter,cv=colV(activeFilter==='alle'?'':activeFilter),bc=barCls();
-  if(activeFilter==='alle')cv='var(--accent-shared)';
-  // KPIs
-  var totalKm=st.Laufen_km,goalKm=0,totalAct=0,goalAct=0;
-  SPORTS.forEach(function(s){totalAct+=st[s+'_n']});
-  people.forEach(function(w){goalKm+=goalVal(w,'Laufen_km');goalAct+=goalVal(w,'Total_n')});
-  var kmPct=goalKm>0?Math.min(totalKm/goalKm*100,100):0,actPct=goalAct>0?Math.min(totalAct/goalAct*100,100):0;
-  // Best paces
-  var ba=Infinity,bs=Infinity;
-  activities.forEach(function(a){if(a.sportart!=='Laufen')return;if(people.indexOf(a.wer)<0)return;var pa=paceToSec(a.pace),pb=paceToSec(a.bestePace);if(pa<ba)ba=pa;if(pb<bs)bs=pb});
-
-  document.getElementById('kpi-row').innerHTML='<div class="kpi-card '+c+'"><div class="kpi-label">Gelaufen</div><div class="kpi-value" style="color:'+cv+'">'+totalKm.toFixed(1)+'</div><div class="kpi-sub">von '+goalKm+' km \u00b7 '+kmPct.toFixed(0)+'%</div><div class="kpi-bar-bg"><div class="kpi-bar-fill '+bc+'" style="width:0%" data-t="'+kmPct.toFixed(1)+'"></div></div></div><div class="kpi-card '+c+'"><div class="kpi-label">Aktivit\u00e4ten</div><div class="kpi-value" style="color:'+cv+'">'+totalAct+'</div><div class="kpi-sub">von '+goalAct+' \u00b7 '+(goalAct>0?actPct.toFixed(0)+'%':'kein Ziel')+'</div><div class="kpi-bar-bg"><div class="kpi-bar-fill '+bc+'" style="width:0%" data-t="'+actPct.toFixed(1)+'"></div></div></div><div class="kpi-card '+c+'"><div class="kpi-label">Beste \u00d8 Pace</div><div class="kpi-value" style="color:'+cv+'">'+secToPace(ba)+'</div><div class="kpi-sub">min/km Durchschnitt</div></div><div class="kpi-card '+c+'"><div class="kpi-label">Schnellster km</div><div class="kpi-value" style="color:'+cv+'">'+secToPace(bs)+'</div><div class="kpi-sub">min/km Bestzeit</div></div>';
-  setTimeout(function(){document.querySelectorAll('[data-t]').forEach(function(e){e.style.width=e.dataset.t+'%'})},50);
-
-  // Progress
-  var pg=document.getElementById('progress-grid');pg.innerHTML='';
-  people.forEach(function(w){var s2=computeStand([w]);var km=s2.Laufen_km,goal=goalVal(w,'Laufen_km'),pct=goal>0?(km/goal*100).toFixed(1):0;
-    pg.innerHTML+='<div class="progress-card"><div class="progress-header"><span class="progress-name" style="color:'+colV(w)+'">'+w+'</span><span class="progress-pct" style="color:'+colV(w)+'">'+pct+'%</span></div><div class="progress-bar-bg"><div class="progress-bar-fill '+(w==='Basti'?'basti':'maggie')+'-fill" style="width:0%" data-t="'+Math.min(pct,100)+'"></div></div><div class="progress-detail"><span>'+km.toFixed(1)+' / '+goal+' km</span><span>\u00d8 '+(km/weeksElapsed).toFixed(1)+' km/Woche</span></div></div>'});
-  setTimeout(function(){document.querySelectorAll('[data-t]').forEach(function(e){e.style.width=e.dataset.t+'%'})},80);
-
-  // Activity cards
-  var icons={Laufen:'\ud83c\udfc3',Rudern:'\ud83d\udea3',Schwimmen:'\ud83c\udfca',Fitness:'\ud83c\udfcb\ufe0f',Padel:'\ud83c\udfbe',Other:'\u26a1'};
-  var ag=document.getElementById('activity-grid');ag.innerHTML='';
-  SPORTS.forEach(function(sp){
-    var km=st[sp+'_km'],n=st[sp+'_n'],gKm=0,gN=0;
-    people.forEach(function(w){gKm+=goalVal(w,sp+'_km');gN+=goalVal(w,sp+'_n')});
-    var h='<div class="activity-icon">'+icons[sp]+'</div><div class="activity-name">'+sp+'</div>';
-    if(hk(sp)){h+='<div class="activity-stat">'+(km>0?km.toFixed(1):n)+'</div><div class="activity-sub-label">'+(km>0?'km':'Aktivit\u00e4ten')+'</div>';if(km>0)h+='<div class="activity-secondary">'+n+' Aktivit\u00e4t'+(n!==1?'en':'')+'</div>';var gp=[];if(gKm>0)gp.push(gKm+' km');if(gN>0)gp.push(gN+'\u00d7');h+='<div class="activity-goal">'+(gp.length?'Ziel: '+gp.join(' \u00b7 '):'kein Ziel')+'</div>';var pct=gKm>0?km/gKm*100:(gN>0?n/gN*100:0);if(pct>0)h+='<div class="act-progress-bar"><div class="act-progress-fill" style="width:'+Math.min(pct,100)+'%"></div></div>'}
-    else{h+='<div class="activity-stat">'+n+'</div><div class="activity-sub-label">Aktivit\u00e4ten</div><div class="activity-goal">'+(gN>0?'Ziel: '+gN+'\u00d7':'kein Ziel')+'</div>';var pct2=gN>0?n/gN*100:0;if(pct2>0)h+='<div class="act-progress-bar"><div class="act-progress-fill" style="width:'+Math.min(pct2,100)+'%"></div></div>'}
-    ag.innerHTML+='<div class="activity-card">'+h+'</div>'});
-  renderLog();renderChart();renderGoals();
-}
-
-// ========== LOG ==========
-function renderLog(){
-  var people=ps(),items=[];
-  activities.forEach(function(a){if(people.indexOf(a.wer)>=0&&(logFilter==='alle'||a.sportart===logFilter))items.push(a)});
-  items.sort(function(a,b){return(b.datum||'').localeCompare(a.datum||'')});
-  var tb=document.getElementById('log-body');tb.innerHTML='';
-  items.slice(0,60).forEach(function(item){
-    var tr=document.createElement('tr');
-    var ds=item.datum?new Date(item.datum+'T12:00:00').toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}):'—';
-    var det='';
-    if(hk(item.sportart)&&Number(item.km)>0){det=item.km+' km';if(item.pace)det+=' \u00b7 \u00d8 '+item.pace;if(item.bestePace)det+=' \u00b7 Best '+item.bestePace}else det='\u2014';
-    tr.innerHTML='<td>'+ds+'<span class="edit-hint">\u270f\ufe0f</span></td><td><span class="runner-tag '+item.wer+'">'+item.wer+'</span></td><td><span class="sport-tag '+item.sportart+'">'+item.sportart+'</span></td><td>'+det+'</td><td>'+(item.beschreibung||'')+'</td>';
-    tr.addEventListener('click',function(){openEdit(item)});
-    tb.appendChild(tr);
-  });
-}
-
-// ========== CHART ==========
-function renderChart(){
-  var people=ps(),items=[];activities.forEach(function(a){if(people.indexOf(a.wer)>=0&&a.datum)items.push(a)});
-  var grouped={};
-  items.forEach(function(a){var key,d=new Date(a.datum+'T12:00:00');
-    if(chartMode==='daily')key=a.datum;
-    else if(chartMode==='weekly'){var jan1=new Date(2026,0,1);var wk=Math.ceil(((d-jan1)/86400000+jan1.getDay()+1)/7);key='KW '+String(wk).padStart(2,'0')}
-    else if(chartMode==='monthly')key=d.toLocaleDateString('de-DE',{month:'short',year:'numeric'});
-    else key=String(d.getFullYear());
-    if(!grouped[key])grouped[key]={};grouped[key][a.sportart]=(grouped[key][a.sportart]||0)+1});
-
-  var sortedKeys;
-  if(chartMode==='daily'){
-    // Fill all days from first activity to today
-    var allDates=Object.keys(grouped).sort();
-    if(allDates.length>0){
-      var start=new Date(allDates[0]+'T12:00:00');
-      var end=new Date();
-      var filled=[];
-      for(var dt=new Date(start);dt<=end;dt.setDate(dt.getDate()+1)){
-        var k=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
-        filled.push(k);
-        if(!grouped[k])grouped[k]={};
-      }
-      sortedKeys=filled;
-    } else sortedKeys=[];
-  } else if(chartMode==='weekly'){
-    // Fill all weeks from KW 01 to current week
-    var now=new Date();
-    var jan1=new Date(2026,0,1);
-    var currentWk=Math.ceil(((now-jan1)/86400000+jan1.getDay()+1)/7);
-    var filled=[];
-    for(var w=1;w<=currentWk;w++){
-      var wk='KW '+String(w).padStart(2,'0');
-      filled.push(wk);
-      if(!grouped[wk])grouped[wk]={};
-    }
-    sortedKeys=filled;
-  } else if(chartMode==='monthly'){
-    var mo={'Jan.':1,'Feb.':2,'M\u00e4r.':3,'Apr.':4,'Mai':5,'Jun.':6,'Jul.':7,'Aug.':8,'Sep.':9,'Okt.':10,'Nov.':11,'Dez.':12};
-    sortedKeys=Object.keys(grouped).sort(function(a,b){return(mo[a.split(' ')[0]]||0)-(mo[b.split(' ')[0]]||0)});
-  } else {
-    sortedKeys=Object.keys(grouped).sort();
-  }
-
-  var labels;
-  if(chartMode==='daily')labels=sortedKeys.map(function(l){return new Date(l+'T12:00:00').toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})});
-  else labels=sortedKeys;
-
-  var datasets=SPORTS.map(function(sp){return{label:sp,data:sortedKeys.map(function(k){return(grouped[k]&&grouped[k][sp])||0}),backgroundColor:SC[sp]+'cc',borderRadius:4,borderSkipped:false}});
-
-  // Compute totals per bar for the sum label plugin
-  var totals=sortedKeys.map(function(k){var t=0;SPORTS.forEach(function(sp){t+=(grouped[k]&&grouped[k][sp])||0});return t});
-
-  if(myChart)myChart.destroy();
-
-  // Custom plugin to draw sum on top of each bar
-  var totalLabelPlugin={id:'totalLabel',afterDraw:function(chart){
-    var ctx=chart.ctx;
-    var meta=chart.getDatasetMeta(chart.data.datasets.length-1);
-    ctx.save();ctx.font='600 11px "DM Sans",sans-serif';ctx.fillStyle='#8b90a0';ctx.textAlign='center';ctx.textBaseline='bottom';
-    meta.data.forEach(function(bar,i){
-      var total=totals[i];
-      if(total>0)ctx.fillText(total,bar.x,bar.y-6);
-    });
-    ctx.restore();
-  }};
-
-  myChart=new Chart(document.getElementById('actChart').getContext('2d'),{type:'bar',data:{labels:labels,datasets:datasets},
-    plugins:[totalLabelPlugin],
-    options:{responsive:true,maintainAspectRatio:false,
-      layout:{padding:{top:24}},
-      plugins:{legend:{position:'bottom',labels:{color:'#8b90a0',font:{family:'DM Sans',size:11},boxWidth:12,padding:16}},tooltip:{backgroundColor:'#181b24',titleColor:'#e8eaf0',bodyColor:'#e8eaf0',borderColor:'#2a2e3b',borderWidth:1,cornerRadius:10,padding:10}},
-      scales:{x:{stacked:true,ticks:{color:'#8b90a0',font:{family:'DM Sans',size:11},maxRotation:chartMode==='daily'?90:0},grid:{color:'#2a2e3b44'}},y:{stacked:true,beginAtZero:true,ticks:{color:'#8b90a0',font:{family:'DM Sans',size:11},stepSize:1},grid:{color:'#2a2e3b44'}}}}});
-}
-
-// ========== GOALS ==========
-function renderGoals(){
-  var gg=document.getElementById('goals-grid');gg.innerHTML='';
-  ['Basti','Maggie'].forEach(function(w){
-    var labels={Total_n:'🎯 Gesamt',Laufen_km:'Laufen (km)',Laufen_n:'Laufen (Anz.)',Rudern_km:'Rudern (km)',Rudern_n:'Rudern (Anz.)',Schwimmen_km:'Schwimmen (km)',Schwimmen_n:'Schwimmen (Anz.)',Fitness_n:'Fitness',Padel_n:'Padel',Other_n:'Other'};
-    var units={Total_n:'\u00d7',Laufen_km:'km',Laufen_n:'\u00d7',Rudern_km:'km',Rudern_n:'\u00d7',Schwimmen_km:'km',Schwimmen_n:'\u00d7',Fitness_n:'\u00d7',Padel_n:'\u00d7',Other_n:'\u00d7'};
-    var order=['Total_n','Laufen_km','Laufen_n','Rudern_km','Rudern_n','Schwimmen_km','Schwimmen_n','Fitness_n','Padel_n','Other_n'];
-    var html='<div class="goals-person"><h4 class="c-'+w+'">'+w+'</h4>';
-    order.forEach(function(kat,idx){
-      var g=goals.find(function(x){return x.wer===w&&x.kategorie===kat});
-      var val=g?g.ziel:0;
-      var rowNum=g?g.row:0;
-      if(idx===1)html+='<hr class="goal-divider">';
-      html+='<div class="goal-row"><label>'+labels[kat]+'</label><input type="number" value="'+val+'" data-w="'+w+'" data-k="'+kat+'" data-row="'+rowNum+'"/><span class="unit">'+units[kat]+'</span></div>';
-    });
-    html+='</div>';
-    gg.innerHTML+=html;
-  });
-}
-
-function saveAllGoals(){
-  var inputs=document.querySelectorAll('.goals-section input[data-row]');
-  var btn=document.getElementById('btn-goals');
-  btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Speichern...';
-  var promises=[];
-  inputs.forEach(function(inp){
-    var row=parseInt(inp.dataset.row);
-    var val=parseFloat(inp.value)||0;
-    if(row>0)promises.push(apiPost({action:'updateGoal',row:row,ziel:val}));
-  });
-  Promise.all(promises).then(function(){
-    showToast('Ziele gespeichert!','info');
-    btn.disabled=false;btn.textContent='Ziele speichern \u2713';
-    loadData();
-  }).catch(function(e){showToast('Fehler: '+e.message,'warn');btn.disabled=false;btn.textContent='Ziele speichern \u2713'});
-}
-
-// ========== ADD ENTRY ==========
-function toggleAdd(){
-  var sp=document.getElementById('in-sport').value;
-  document.getElementById('in-km-g').style.display=hk(sp)?'':'none';
-  document.getElementById('in-pace-g').style.display=sp==='Laufen'?'':'none';
-  document.getElementById('in-best-g').style.display=sp==='Laufen'?'':'none';
-  document.getElementById('in-desc-g').style.display=sp==='Other'?'':'none';
-}
-
-function addEntry(){
-  var date=document.getElementById('in-date').value;
-  if(!date){showToast('Bitte Datum eingeben','warn');return}
-  var btn=document.getElementById('btn-add');
-  btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Speichern...';
-  apiPost({
-    action:'addActivity',
-    datum:date,
-    wer:document.getElementById('in-who').value,
-    sportart:document.getElementById('in-sport').value,
-    km:parseFloat(document.getElementById('in-km').value)||'',
-    pace:document.getElementById('in-pace').value,
-    bestePace:document.getElementById('in-best').value,
-    beschreibung:document.getElementById('in-desc').value
-  }).then(function(){
-    showToast('Aktivit\u00e4t gespeichert!','success');
-    document.getElementById('in-km').value='';document.getElementById('in-pace').value='';document.getElementById('in-best').value='';document.getElementById('in-desc').value='';
-    btn.disabled=false;btn.textContent='Eintragen \u2713';
-    loadData();
-  }).catch(function(e){showToast('Fehler: '+e.message,'warn');btn.disabled=false;btn.textContent='Eintragen \u2713'});
-}
-
-// ========== EDIT MODAL ==========
-var overlay=document.getElementById('modal-overlay');
-function toggleEdit(){
-  var sp=document.getElementById('ed-sport').value;
-  document.getElementById('ed-km-g').style.display=hk(sp)?'':'none';
-  document.getElementById('ed-pace-g').style.display=sp==='Laufen'?'':'none';
-  document.getElementById('ed-best-g').style.display=sp==='Laufen'?'':'none';
-  document.getElementById('ed-desc-g').style.display=sp==='Other'?'':'none';
-}
-function openEdit(item){
-  editItem=item;
-  document.getElementById('ed-who').value=item.wer;
-  document.getElementById('ed-sport').value=item.sportart;
-  document.getElementById('ed-date').value=item.datum;
-  document.getElementById('ed-km').value=item.km||'';
-  document.getElementById('ed-pace').value=item.pace||'';
-  document.getElementById('ed-best').value=item.bestePace||'';
-  document.getElementById('ed-desc').value=item.beschreibung||'';
-  toggleEdit();
-  overlay.classList.add('open');
-}
-function closeModal(){overlay.classList.remove('open');editItem=null}
-overlay.addEventListener('click',function(e){if(e.target===overlay)closeModal()});
-document.getElementById('btn-cancel').addEventListener('click',closeModal);
-document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal()});
-
-document.getElementById('btn-save').addEventListener('click',function(){
-  if(!editItem||!editItem.row)return;
-  var btn=this;btn.disabled=true;btn.innerHTML='<span class="spinner"></span>...';
-  apiPost({
-    action:'updateActivity',row:editItem.row,
-    datum:document.getElementById('ed-date').value,
-    wer:document.getElementById('ed-who').value,
-    sportart:document.getElementById('ed-sport').value,
-    km:parseFloat(document.getElementById('ed-km').value)||'',
-    pace:document.getElementById('ed-pace').value,
-    bestePace:document.getElementById('ed-best').value,
-    beschreibung:document.getElementById('ed-desc').value
-  }).then(function(){showToast('Aktualisiert!','success');closeModal();btn.disabled=false;btn.textContent='Speichern \u2713';loadData()})
-  .catch(function(e){showToast('Fehler: '+e.message,'warn');btn.disabled=false;btn.textContent='Speichern \u2713'});
-});
-
-document.getElementById('btn-delete').addEventListener('click',function(){
-  if(!editItem||!editItem.row)return;
-  if(!confirm('Aktivit\u00e4t wirklich l\u00f6schen?'))return;
-  var btn=this;btn.disabled=true;
-  apiPost({action:'deleteActivity',row:editItem.row})
-  .then(function(){showToast('Gel\u00f6scht','warn');closeModal();btn.disabled=false;loadData()})
-  .catch(function(e){showToast('Fehler: '+e.message,'warn');btn.disabled=false});
-});
-
-function showToast(msg,type){var t=document.getElementById('toast');t.textContent=msg;t.className='toast '+type+' show';setTimeout(function(){t.classList.remove('show')},2500)}
-
-// ========== INIT ==========
-document.getElementById('in-date').valueAsDate=new Date();
-toggleAdd();
-loadData();
-</script>
+<div class="modal-overlay" id="tri-overlay">
+  <form class="modal" id="tri-form" role="dialog" aria-modal="true" aria-labelledby="tri-title" novalidate>
+    <h2 id="tri-title"></h2>
+    <div class="mf"><div class="chips" id="t-who" role="group" aria-label="Wer"></div></div>
+    <div class="mf"><div class="chips" id="t-art" role="group" aria-label="Art"></div></div>
+    <div class="mf date-row"><div class="chips" id="t-day" role="group" aria-label="Tag"></div><input type="date" id="t-date" aria-label="Datum"/></div>
+    <div class="mf"><label for="t-name">Name (optional)</label><input type="text" id="t-name" maxlength="80" placeholder="z.B. Triathlon Hamburg"/></div>
+    <div class="tri-format"><span>Distanzen übernehmen:</span><div class="chips" id="t-format" role="group" aria-label="Distanzen"></div></div>
+    <div class="tri-legs">
+      <div class="tri-leg"><b>🏊 Schwimmen</b><span id="t-swimSpeed"></span>
+        <div class="mf"><label for="t-swimKm">Distanz (km)</label><input type="number" id="t-swimKm" min="0" step="any" inputmode="decimal" placeholder="0,75"/></div>
+        <div class="mf"><label for="t-swimSec">Zeit</label><input type="text" class="time" id="t-swimSec" inputmode="numeric" autocomplete="off" placeholder="18:00"/></div>
+      </div>
+      <div class="tri-change"><label for="t-t1Sec">Wechsel 1 (optional)</label><input type="text" class="time" id="t-t1Sec" inputmode="numeric" autocomplete="off" placeholder="2:30"/></div>
+      <div class="tri-leg"><b>🚴 Radfahren</b><span id="t-bikeSpeed"></span>
+        <div class="mf"><label for="t-bikeKm">Distanz (km)</label><input type="number" id="t-bikeKm" min="0" step="any" inputmode="decimal" placeholder="20"/></div>
+        <div class="mf"><label for="t-bikeSec">Zeit</label><input type="text" class="time" id="t-bikeSec" inputmode="numeric" autocomplete="off" placeholder="45:00"/></div>
+      </div>
+      <div class="tri-change"><label for="t-t2Sec">Wechsel 2 (optional)</label><input type="text" class="time" id="t-t2Sec" inputmode="numeric" autocomplete="off" placeholder="2:30"/></div>
+      <div class="tri-leg"><b>🏃 Laufen</b><span id="t-runSpeed"></span>
+        <div class="mf"><label for="t-runKm">Distanz (km)</label><input type="number" id="t-runKm" min="0" step="any" inputmode="decimal" placeholder="5"/></div>
+        <div class="mf"><label for="t-runSec">Zeit</label><input type="text" class="time" id="t-runSec" inputmode="numeric" autocomplete="off" placeholder="28:00"/></div>
+      </div>
+    </div>
+    <p class="tri-sum"><span>Gesamtzeit</span><b id="t-total" aria-live="polite"></b></p>
+    <div class="modal-actions">
+      <button type="button" class="btn-danger" id="btn-tri-delete">Löschen</button>
+      <div class="modal-actions-right">
+        <button type="button" class="btn-secondary" id="btn-tri-cancel">Abbrechen</button>
+        <button type="submit" class="btn-primary" id="btn-tri-save">Speichern ✓</button>
+      </div>
+    </div>
+  </form>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="logic.js"></script>
+<script src="triathlon.js"></script>
+<script src="triathlon-view.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
