@@ -105,3 +105,17 @@ test('every sport is counted under its own name and accepted by the script',()=>
   assert.ok(['Yoga','Kitesurfen','Wandern','TennisPickleball'].every(n=>L.SPORTS.some(x=>x.name===n)));
   assert.equal(new Set(L.SPORTS.map(x=>x.icon)).size,L.SPORTS.length);
 });
+test('health entries count for their own goal, never as an activity',()=>{
+  const {loadScript}=require('./fake-apps-script.js'),s=loadScript();
+  const entry=(wer,sportart)=>({datum:'2027-01-05',wer,sportart,km:'',pace:'',bestePace:'',beschreibung:'Stretching'});
+  const acts=[entry('Basti','Health'),entry('Basti','Health'),entry('Maggie','Health'),entry('Basti','Yoga')];
+  const t=L.totals(acts,['Basti']);
+  assert.deepEqual([t.Health_n,t.Total_n,t.Other_n,t.Yoga_n],[2,1,0,1]);
+  assert.deepEqual(acts.map(L.isHealth),[true,true,true,false]);
+  // The script that is already deployed stores both the entry and the goal.
+  assert.deepEqual(s.post({action:'addActivity',requestId:'h',...acts[0]}),{success:true});
+  assert.deepEqual(s.post({action:'setGoals',jahr:2027,ziele:[{wer:'Basti',kategorie:'Health_n',ziel:100}]}),{success:true});
+  const d=s.post({action:'getAll'});
+  assert.ok(L.isHealth(d.activities[0]));
+  assert.deepEqual(L.activeGoal(L.goalsForYear(2027,[],d.yearGoals),'Basti','Health'),{unit:'n',key:'Health_n',goal:100});
+});

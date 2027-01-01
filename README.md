@@ -28,6 +28,8 @@ Publish the page together with the script. The two only work in matching version
 
 A triathlon is one row in the tab `Triathlon`. The page counts its disciplines as normal activities, so they appear in totals, goals and log without being stored twice.
 
+Health entries (mobility, stretching, foot exercises) are rows in `Aktivitäten` with the sport `Health`. The page shows them in their own section with their own goal and leaves them out of every activity count.
+
 ## Tests
 
 ```bash

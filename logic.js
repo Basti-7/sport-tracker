@@ -23,6 +23,10 @@
     {name:'Other',icon:'⚡',km:false,color:'#9aa3b2'}
   ];
 
+  // Mobility, stretching and the like. Stored like an activity, but never counted as one: it has its own section and goal.
+  var HEALTH={name:'Health',label:'Health',icon:'💚',km:false};
+  var HEALTH_FROM_YEAR=2027;
+
   function pad(n){return String(n).padStart(2,'0')}
   function toMs(iso){var p=iso.split('-');return Date.UTC(+p[0],+p[1]-1,+p[2])}
   function fromMs(ms){return new Date(ms).toISOString().slice(0,10)}
@@ -37,6 +41,7 @@
   }
 
   function labelOf(sport){return sport.label||sport.name}
+  function isHealth(activity){return activity.sportart===HEALTH.name}
   function sportOf(activity){
     return SPORTS.some(function(s){return s.name===activity.sportart})?activity.sportart:'Other';
   }
@@ -56,10 +61,11 @@
   }
 
   function totals(activities,people){
-    var t={Total_n:0};
+    var t={Total_n:0,Health_n:0};
     SPORTS.forEach(function(s){t[s.name+'_n']=0;t[s.name+'_km']=0});
     activities.forEach(function(a){
       if(people.indexOf(a.wer)<0)return;
+      if(isHealth(a)){t.Health_n++;return}
       var sport=sportOf(a);
       t.Total_n++;t[sport+'_n']++;t[sport+'_km']+=Number(a.km)||0;
     });
@@ -180,7 +186,7 @@
   function secToPace(sec){return isFinite(sec)?Math.floor(sec/60)+':'+pad(sec%60):'—'}
 
   var api={
-    SPORTS:SPORTS,LEGACY_GOALS_YEAR:LEGACY_GOALS_YEAR,addDays:addDays,localIso:localIso,yearOf:yearOf,
+    SPORTS:SPORTS,HEALTH:HEALTH,HEALTH_FROM_YEAR:HEALTH_FROM_YEAR,isHealth:isHealth,LEGACY_GOALS_YEAR:LEGACY_GOALS_YEAR,addDays:addDays,localIso:localIso,yearOf:yearOf,
     isoWeek:isoWeek,mondayOf:mondayOf,sportOf:sportOf,labelOf:labelOf,availableYears:availableYears,goalsForYear:goalsForYear,
     totals:totals,activeGoal:activeGoal,goalChanges:goalChanges,sharedGoal:sharedGoal,compareYears:compareYears,goalPace:goalPace,chartBuckets:chartBuckets,isPace:isPace,paceToSec:paceToSec,secToPace:secToPace
   };

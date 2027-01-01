@@ -46,6 +46,12 @@
   <div class="activity-grid" id="activity-grid"></div>
 </section>
 
+<section id="health-section">
+  <div class="section-head"><h2>Health</h2><button type="button" class="btn-primary" id="btn-health">+ Health-Aktivität</button></div>
+  <div class="two" id="health-list"></div>
+  <button type="button" class="log-more" id="health-more" hidden></button>
+</section>
+
 <section id="tri-section">
   <div class="section-head"><h2>Triathlon</h2><button type="button" class="btn-primary" id="btn-tri">+ Triathlon eintragen</button></div>
   <p class="card empty" id="tri-empty" hidden></p>
@@ -88,14 +94,15 @@
   <form class="modal" id="entry-form" role="dialog" aria-modal="true" aria-labelledby="modal-title" novalidate>
     <h2 id="modal-title"></h2>
     <div class="mf"><div class="chips" id="f-who" role="group" aria-label="Wer"></div></div>
-    <div class="mf"><div class="chips" id="f-sport" role="group" aria-label="Sportart"></div></div>
+    <div class="mf" id="f-sport-g"><div class="chips" id="f-sport" role="group" aria-label="Sportart"></div></div>
+    <div class="mf" id="f-health-g"><div class="chips" id="f-health" role="group" aria-label="Was"></div></div>
     <div class="mf date-row"><div class="chips" id="f-day" role="group" aria-label="Tag"></div><input type="date" id="f-date" aria-label="Datum"/></div>
     <div class="pace-fields">
       <div class="mf" id="f-km-g"><label for="f-km">Distanz (km)</label><input type="number" id="f-km" min="0" step="any" inputmode="decimal" placeholder="5,2"/></div>
       <div class="mf" id="f-pace-g"><label for="f-pace">Ø Pace</label><input type="text" id="f-pace" placeholder="5:12"/></div>
       <div class="mf" id="f-best-g"><label for="f-best">Beste Pace</label><input type="text" id="f-best" placeholder="4:55"/></div>
     </div>
-    <div class="mf"><label for="f-note">Notiz (optional)</label><input type="text" id="f-note" placeholder="z.B. Halbmarathon, 40 Min"/></div>
+    <div class="mf"><label for="f-note">Notiz (optional)</label><input type="text" id="f-note" maxlength="300"/></div>
     <div class="modal-actions">
       <button type="button" class="btn-danger" id="btn-delete">Löschen</button>
       <div class="modal-actions-right">

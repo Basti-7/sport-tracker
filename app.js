@@ -4,9 +4,11 @@ var API='https://script.google.com/macros/s/AKfycbyPQshYQ1iW1yM6RX-QKc_LP5V0zskO
 var L=window.Logic,SPORTS=L.SPORTS,PEOPLE=['Basti','Maggie'],LOG_PAGE=15,LAST_PERSON_KEY='sport-tracker.lastPerson',PASSCODE_KEY='sport-tracker.passcode';
 // Saved through its own form, not as a sport of its own.
 var TRIATHLON='Triathlon';
+var HEALTH=L.HEALTH,HEALTH_IDEAS=['Mobility','Stretching','Fußübungen'],HEALTH_SHOWN=5;
 var state={
   person:'alle',logSport:'alle',logLimit:LOG_PAGE,chartMode:'weekly',year:new Date().getFullYear(),
   activities:[], // from the sheet, plus the disciplines of every triathlon (those have a triathlonId and no row)
+  health:[],healthAll:false, // health entries are kept apart, so no activity count, chart or log includes them
   legacyGoals:[],yearGoals:[],triathlons:[],
   history:[] // yearly results from before the activity log
 };
@@ -20,7 +22,9 @@ function kmText(v){return Number(v).toLocaleString('de-DE',{maximumFractionDigit
 function today(){return L.localIso(new Date())}
 function people(){return state.person==='alle'?PEOPLE:[state.person]}
 function sportByName(name){return SPORTS.find(function(s){return s.name===name})}
-function yearActivities(){return state.activities.filter(function(a){return L.yearOf(a.datum)===state.year})}
+function inYear(a){return L.yearOf(a.datum)===state.year}
+function yearActivities(){return state.activities.filter(inYear)}
+function yearHealth(){return state.health.filter(inYear)}
 function yearGoalsNow(){return L.goalsForYear(state.year,state.legacyGoals,state.yearGoals)}
 function amount(v,unit){return num(v)+(unit==='km'?' km':'×')}
 function fmtDate(iso,opts){return new Date(iso+'T12:00:00').toLocaleDateString('de-DE',opts)}
@@ -44,7 +48,8 @@ function apiPost(data){
 function syncStatus(kind,msg){$('sync-dot').className='sync-dot '+kind;$('sync-text').textContent=msg}
 function applyData(d){
   state.triathlons=d.triathlons;state.history=d.history;
-  state.activities=d.activities.concat(window.Triathlon.toActivities(d.triathlons));
+  state.health=d.activities.filter(L.isHealth);
+  state.activities=d.activities.filter(function(a){return!L.isHealth(a)}).concat(window.Triathlon.toActivities(d.triathlons));
   state.legacyGoals=d.goals;state.yearGoals=d.yearGoals;
   syncStatus('ok','Live · '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}));
   render();
@@ -94,7 +99,7 @@ function withBusy(btn,task){
 function render(){
   document.title='Sport Tracker '+state.year;
   $('title-year').textContent=state.year;
-  renderFilters();renderKpis();renderPace();renderSports();renderTriathlons();renderChart();renderLog();renderGoals();
+  renderFilters();renderKpis();renderPace();renderSports();renderHealth();renderTriathlons();renderChart();renderLog();renderGoals();
 }
 function pills(id,items,active,cls){
   $(id).innerHTML=items.map(function(i){
@@ -103,7 +108,7 @@ function pills(id,items,active,cls){
   }).join('');
 }
 function renderFilters(){
-  pills('year-bar',L.availableYears(state.activities,state.yearGoals,today()).map(function(y){return{value:y,label:y}}),state.year,'year-btn');
+  pills('year-bar',L.availableYears(state.activities.concat(state.health),state.yearGoals,today()).map(function(y){return{value:y,label:y}}),state.year,'year-btn');
   pills('filter-bar',[{value:'alle',label:'Gemeinsam',cls:'p-alle'}].concat(PEOPLE.map(function(p){return{value:p,label:p,cls:'p-'+p}})),state.person,'filter-btn');
   pills('chart-toggles',[['daily','Täglich'],['weekly','Wöchentlich'],['monthly','Monatlich'],['yearly','Jahresvergleich']]
     .map(function(m){return{value:m[0],label:m[1]}}),state.chartMode,'chart-toggle');
@@ -158,7 +163,7 @@ function renderKpis(){
 
 // ========== GOAL PACE ==========
 function goalSubjects(){
-  return[{name:'Total',label:'Gesamt',icon:'🎯',km:false}].concat(SPORTS.map(function(s){return{name:s.name,label:L.labelOf(s),icon:s.icon,km:s.km}}));
+  return[{name:'Total',label:'Gesamt',icon:'🎯',km:false}].concat(SPORTS.map(function(s){return{name:s.name,label:L.labelOf(s),icon:s.icon,km:s.km}}),HEALTH);
 }
 function paceText(p,unit){
   var need=p.lastWeek?'noch '+amount(p.remaining,unit)+' bis 31.12.':amount(p.perWeek,unit)+' pro Woche nötig';
@@ -172,7 +177,7 @@ function paceText(p,unit){
   }
 }
 function renderPace(){
-  var acts=yearActivities(),goals=yearGoalsNow(),running=state.year===L.yearOf(today());
+  var acts=yearActivities().concat(yearHealth()),goals=yearGoalsNow(),running=state.year===L.yearOf(today());
   $('pace-hint').textContent=running?'Der Strich zeigt, wo du heute stehen solltest.':'';
   $('progress-grid').innerHTML=people().map(function(w){
     var t=L.totals(acts,[w]);
@@ -201,6 +206,24 @@ function renderSports(){
       (g?'<div class="activity-sub">'+goalText(g)+'</div>':'')+
       (g&&g.unit?'<div class="act-progress-bar"><div style="width:'+Math.min(g.done/g.goal*100,100)+'%"></div></div>':'')+'</div>';
   }).join('')||'<p class="empty">Noch keine Aktivitäten in '+state.year+'. Mit + trägst du die erste ein.</p>';
+}
+
+// ========== HEALTH ==========
+function renderHealth(){
+  var entries=yearHealth(),goals=yearGoalsNow(),week=L.mondayOf(today()),most=0;
+  $('health-section').hidden=state.year<L.HEALTH_FROM_YEAR&&!entries.length;
+  $('health-list').innerHTML=people().map(function(w){
+    var mine=entries.filter(function(a){return a.wer===w}).sort(function(a,b){return b.datum.localeCompare(a.datum)||b.row-a.row});
+    var g=L.activeGoal(goals,w,HEALTH.name),thisWeek=mine.filter(function(a){return L.mondayOf(a.datum)===week}).length;
+    most=Math.max(most,mine.length);
+    return'<div class="card p-'+w+'"><h3 class="person">'+w+'</h3><div class="activity-stat">'+mine.length+'<small>×</small></div>'+
+      '<div class="activity-sub">'+(state.year===L.yearOf(today())?'Diese Woche '+thisWeek+'×':'')+(g?' · Ziel: '+amount(g.goal,g.unit):'')+'</div>'+
+      (g?'<div class="act-progress-bar"><div style="width:'+Math.min(mine.length/g.goal*100,100)+'%"></div></div>':'')+
+      '<ul class="health-entries">'+mine.slice(0,state.healthAll?mine.length:HEALTH_SHOWN).map(function(a){
+        return'<li><button type="button" data-row="'+esc(a.row)+'"><span>'+fmtDate(a.datum,{day:'2-digit',month:'2-digit'})+'</span>'+esc(a.beschreibung||'Health')+'</button></li>';
+      }).join('')+'</ul></div>';
+  }).join('');
+  $('health-more').hidden=most<=HEALTH_SHOWN;$('health-more').textContent=state.healthAll?'Weniger anzeigen':'Alle anzeigen';
 }
 
 // ========== TRIATHLON ==========
@@ -327,10 +350,14 @@ function lastPerson(){
   var saved=localStorage.getItem(LAST_PERSON_KEY);
   return PEOPLE.indexOf(saved)>=0?saved:PEOPLE[0];
 }
-function openForm(item){
+// sportart is the preselected one for a new entry
+function openForm(item,sportart){
   // requestId stays the same while the form is open, so saving again after a lost connection adds nothing twice.
-  form={item:item,requestId:item?null:crypto.randomUUID(),wer:item?item.wer:lastPerson(),sportart:item?item.sportart:SPORTS[0].name};
-  $('modal-title').textContent=item?'Aktivität bearbeiten':'Neue Aktivität';
+  form={item:item,requestId:item?null:crypto.randomUUID(),wer:item?item.wer:lastPerson(),sportart:item?item.sportart:sportart};
+  var health=L.isHealth(form),kind=health?'Health-Aktivität':'Aktivität';
+  $('modal-title').textContent=item?kind+' bearbeiten':'Neue '+kind;
+  $('f-sport-g').hidden=health;$('f-health-g').hidden=!health;
+  $('f-note').placeholder=health?'z.B. Blackroll, 10 Min':'z.B. Halbmarathon, 40 Min';
   $('f-date').value=item?item.datum:today();
   $('f-km').value=item&&Number(item.km)?item.km:'';
   $('f-pace').value=item?item.pace||'':'';$('f-best').value=item?item.bestePace||'':'';
@@ -346,6 +373,7 @@ function renderForm(){
   var choices=SPORTS.map(function(s){return{value:s.name,label:L.labelOf(s),icon:s.icon}});
   if(!form.item)choices.push({value:TRIATHLON,label:TRIATHLON,icon:'🏅'});
   pills('f-sport',choices,form.sportart,'chip');
+  pills('f-health',HEALTH_IDEAS.map(function(h){return{value:h,label:h}}),$('f-note').value.trim(),'chip');
   pills('f-day',[{value:today(),label:'Heute'},{value:L.addDays(today(),-1),label:'Gestern'}],$('f-date').value,'chip');
   var s=sportByName(form.sportart),run=form.sportart==='Laufen';
   $('f-km-g').hidden=!(s&&s.km);$('f-pace-g').hidden=!run;$('f-best-g').hidden=!run;
@@ -370,11 +398,11 @@ function saveForm(){
     if(!ok)return;
     localStorage.setItem(LAST_PERSON_KEY,entry.wer);
     state.year=L.yearOf(date); // show the year the entry went into
-    closeForm();showToast(item?'Aktualisiert!':'Aktivität gespeichert!','success');loadData();
+    closeForm();showToast(item?'Aktualisiert!':L.isHealth(entry)?'Gut gemacht! Gespeichert 💚':'Aktivität gespeichert!','success');loadData();
   });
 }
 function deleteEntry(){
-  if(!confirm('Aktivität wirklich löschen?'))return;
+  if(!confirm('Eintrag wirklich löschen?'))return;
   var item=form.item;
   withBusy($('btn-delete'),function(){return apiPost({action:'deleteActivity',row:item.row,vorher:item})}).then(function(ok){
     if(ok){closeForm();showToast('Gelöscht','info');loadData()}
@@ -398,6 +426,15 @@ onPill('f-sport',function(v){
   form.sportart=v;renderForm();
 });
 $('btn-tri').addEventListener('click',function(){triathlonView.open(null,lastPerson())});
+// The chips only fill in the note, so there is one text to store. A second tap clears it.
+onPill('f-health',function(v){$('f-note').value=$('f-note').value.trim()===v?'':v;renderForm()});
+$('f-note').addEventListener('input',renderForm);
+$('btn-health').addEventListener('click',function(){openForm(null,HEALTH.name)});
+$('health-more').addEventListener('click',function(){state.healthAll=!state.healthAll;renderHealth()});
+$('health-list').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-row]');
+  if(b)openForm(state.health.find(function(a){return String(a.row)===b.dataset.row}));
+});
 onPill('f-day',function(v){$('f-date').value=v;renderForm()});
 $('f-date').addEventListener('change',renderForm);
 $('sync-btn').addEventListener('click',loadData);
@@ -412,7 +449,7 @@ $('log-body').addEventListener('keydown',function(e){if(e.key==='Enter')editRow(
 $('btn-goals').addEventListener('click',saveGoals);
 $('goals-grid').addEventListener('click',function(e){var b=e.target.closest('.unit-switch button');if(b)switchGoalUnit(b)});
 $('btn-copy-goals').addEventListener('click',copyPreviousGoals);
-$('fab').addEventListener('click',function(){openForm(null)});
+$('fab').addEventListener('click',function(){openForm(null,SPORTS[0].name)});
 $('btn-cancel').addEventListener('click',closeForm);
 $('btn-delete').addEventListener('click',deleteEntry);
 $('entry-form').addEventListener('submit',function(e){e.preventDefault();saveForm()});
